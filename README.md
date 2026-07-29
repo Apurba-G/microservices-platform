@@ -1,116 +1,49 @@
-# 🚀 Spring Boot Microservices Architecture Toolkit
+# 🚀 Spring Boot 3 Microservices Platform & Reusable Toolkit
 
-An enterprise-grade, modular, plug-and-play **Microservices Architecture Blueprint** featuring Centralized Configuration, Service Discovery, API Gateway, IAM/JWT Security, PostgreSQL databases, and Flyway SQL migrations.
+An enterprise-grade, modular, plug-and-play **Microservices Architecture Blueprint** built with **Spring Boot 3.3.4** and **Java 21**. 
 
----
-
-## 📐 1. Architecture Overview
-
-```mermaid
-architecture-beta
-    group client_zone[Client Layer]
-    service client[Web App / Mobile App / Swagger UI] in client_zone
-
-    group gateway_zone[API Gateway Layer]
-    service gateway[api-gateway (Port 8080)] in gateway_zone
-
-    group config_zone[Centralized Config]
-    service configserver[config-server (Port 8888)] in config_zone
-
-    group registry_zone[Service Discovery]
-    service registry[service-registry (Eureka: Port 8761)] in registry_zone
-
-    group backend_zone[Core Microservices]
-    service authservice[auth-service (Port 8081)] in backend_zone
-    service employeeservice[employee-service (Port 8082)] in backend_zone
-
-    group db_zone[Databases]
-    service authdb[(PostgreSQL auth_db: 5433)] in db_zone
-    service employeedb[(PostgreSQL employee_db: 5432)] in db_zone
-
-    client --|Route /api/v1/auth/**|--> gateway
-    client --|Route /api/v1/employees/**|--> gateway
-    gateway --|Fetch Config|--> configserver
-    gateway --|Register & Discover|--> registry
-    authservice --|Register & Discover|--> registry
-    employeeservice --|Register & Discover|--> registry
-    authservice --> authdb
-    employeeservice --> employeedb
-```
+Designed as a modular toolkit to serve as the core IAM, security, discovery, routing, and CRUD resource management engine for large enterprise software ecosystems.
 
 ---
 
-## 🗄️ 2. Database ERD Diagram
+## 🌟 Key Features
 
-```mermaid
-erDiagram
-    USERS {
-        BIGINT id PK
-        VARCHAR_50 username UK
-        VARCHAR_100 email UK
-        VARCHAR_255 password
-        VARCHAR_20 role
-        BOOLEAN enabled
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-    }
-
-    EMPLOYEES {
-        BIGINT id PK
-        VARCHAR_50 first_name
-        VARCHAR_50 last_name
-        VARCHAR_100 email UK
-        VARCHAR_20 phone
-        VARCHAR_50 department
-        VARCHAR_50 position
-        DECIMAL_10_2 salary
-        DATE hire_date
-        BOOLEAN active
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-    }
-
-    USERS ||--o{ EMPLOYEES : "authenticates & manages"
-```
+- **Centralized Configuration**: Managed by Spring Cloud Config Server (Port 8888) with native profile resolution.
+- **Service Discovery & Registry**: Netflix Eureka Server (Port 8761) for dynamic microservice instance registration.
+- **API Gateway & Routing**: Spring Cloud Gateway (Port 8080) with reactive WebFlux CORS filters, request logging, and path rewrites.
+- **Identity & Access Management (IAM)**:
+  - BCrypt password hashing & user registration.
+  - Stateless HMAC SHA-256 JWT Token generation and verification.
+  - Role-Based Access Control (`ADMIN`, `USER`).
+- **Resource CRUD Engine**: Full RESTful Employee management with Jakarta validation and Spring Data JPA.
+- **Database & Migrations**: Dual PostgreSQL 16 instances initialized via Flyway DDL scripts (`V1__init_users.sql`, `V1__init_employees.sql`).
+- **Unified API Documentation**: Centralized Swagger OpenAPI UI (Port 8080) aggregating documentation for all microservices in one dashboard.
+- **Automated Testing & CI**: Isolated unit and integration test suite configured with in-memory H2 databases for 100% offline test coverage.
+- **Containerization**: Multi-stage Dockerfiles and Docker Compose setup for 1-click stack orchestration.
 
 ---
 
-## 🛠️ 3. Quick Start & Execution
+## 📐 Microservices Stack
 
-### Option A: Docker Compose (All 7 Containers)
+| Service | Port | Technology | Key Responsibility |
+| :--- | :--- | :--- | :--- |
+| **`config-server`** | `8888` | Spring Cloud Config | Centralized configuration management |
+| **`service-registry`** | `8761` | Netflix Eureka Server | Microservice registration & discovery |
+| **`api-gateway`** | `8080` | Spring Cloud Gateway | Central entry point, CORS, and routing |
+| **`auth-service`** | `8081` | Spring Security & JWT | User registration, login, and JWT issuing |
+| **`employee-service`**| `8082` | Spring Data JPA | Employee CRUD REST APIs & business logic |
+| **`auth-db`** | `5433` | PostgreSQL 16 | User database instance |
+| **`employee-db`** | `5432` | PostgreSQL 16 | Employee database instance |
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Java 21
+- Maven 3.9+
+- Docker Desktop
+
+### 1. Run via Docker Compose (All 7 Containers)
 ```bash
 docker compose up --build -d
-```
-
-### Option B: Local Maven Build & Test
-```bash
-mvn clean test
-```
-
----
-
-## 🌐 4. API Endpoints Reference
-
-### API Gateway Entry Point: `http://localhost:8080`
-
-| Endpoint | Method | Security | Description |
-| :--- | :--- | :--- | :--- |
-| `/api/v1/auth/register` | `POST` | Public | Register new user account |
-| `/api/v1/auth/login` | `POST` | Public | Authenticate user & issue JWT |
-| `/api/v1/employees` | `POST` | Bearer JWT | Create employee record |
-| `/api/v1/employees` | `GET` | Bearer JWT | Retrieve all employees |
-| `/api/v1/employees/{id}` | `GET` | Bearer JWT | Get employee by ID |
-| `/api/v1/employees/{id}` | `PUT` | Bearer JWT | Update employee by ID |
-| `/api/v1/employees/{id}` | `DELETE` | Bearer JWT | Delete employee by ID |
-
----
-
-## 📊 5. Infrastructure Ports Matrix
-
-- **API Gateway**: `http://localhost:8080`
-- **Eureka Service Registry**: `http://localhost:8761`
-- **Config Server**: `http://localhost:8888`
-- **Auth Service**: `http://localhost:8081`
-- **Employee Service**: `http://localhost:8082`
-- **Auth PostgreSQL DB**: `localhost:5433`
-- **Employee PostgreSQL DB**: `localhost:5432`
