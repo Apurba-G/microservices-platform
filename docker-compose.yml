@@ -1,0 +1,151 @@
+services:
+  # ══════════════════════════════════════════════════════════════════════
+  # 1. Centralized Config Server (Port 8888)
+  # ══════════════════════════════════════════════════════════════════════
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    networks:
+      - microservices-network
+
+  # ══════════════════════════════════════════════════════════════════════
+  # 2. Service Registry — Eureka Server (Port 8761)
+  # ══════════════════════════════════════════════════════════════════════
+  service-registry:
+    build:
+      context: .
+      dockerfile: service-registry/Dockerfile
+    container_name: service-registry
+    depends_on:
+      - config-server
+    ports:
+      - "8761:8761"
+    networks:
+      - microservices-network
+
+  # ══════════════════════════════════════════════════════════════════════
+  # 3. Databases — PostgreSQL 16 (auth_db & employee_db)
+  # ══════════════════════════════════════════════════════════════════════
+  auth-db:
+    image: postgres:16-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - auth_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - microservices-network
+
+  employee-db:
+    image: postgres:16-alpine
+    container_name: employee-db
+    environment:
+      POSTGRES_DB: employee_db
+      POSTGRES_USER: employee_user
+      POSTGRES_PASSWORD: employee_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - employee_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U employee_user -d employee_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - microservices-network
+
+  # ══════════════════════════════════════════════════════════════════════
+  # 4. Auth Service — IAM & Security (Port 8081)
+  # ══════════════════════════════════════════════════════════════════════
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: auth-service
+    depends_on:
+      config-server:
+        condition: service_started
+      service-registry:
+        condition: service_started
+      auth-db:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      EUREKA_SERVER_URL: http://service-registry:8761/eureka/
+      DB_URL: jdbc:postgresql://auth-db:5432/auth_db
+      DB_USERNAME: auth_user
+      DB_PASSWORD: auth_pass
+    networks:
+      - microservices-network
+
+  # ══════════════════════════════════════════════════════════════════════
+  # 5. Employee Service — CRUD & Resources (Port 8082)
+  # ══════════════════════════════════════════════════════════════════════
+  employee-service:
+    build:
+      context: .
+      dockerfile: employee-service/Dockerfile
+    container_name: employee-service
+    depends_on:
+      config-server:
+        condition: service_started
+      service-registry:
+        condition: service_started
+      employee-db:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      EUREKA_SERVER_URL: http://service-registry:8761/eureka/
+      DB_URL: jdbc:postgresql://employee-db:5432/employee_db
+      DB_USERNAME: employee_user
+      DB_PASSWORD: employee_pass
+    networks:
+      - microservices-network
+
+  # ══════════════════════════════════════════════════════════════════════
+  # 6. API Gateway — Centralized Router & Entry Point (Port 8080)
+  # ══════════════════════════════════════════════════════════════════════
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    depends_on:
+      service-registry:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      employee-service:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_SERVER_URL: http://service-registry:8761/eureka/
+    networks:
+      - microservices-network
+
+networks:
+  microservices-network:
+    driver: bridge
+
+volumes:
+  auth_db_data:
+  employee_db_data:

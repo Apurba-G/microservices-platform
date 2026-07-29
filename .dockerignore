@@ -1,0 +1,27 @@
+# Git & Repository files
+.git
+.gitignore
+.gitattributes
+README.md
+
+# Build Artifacts
+**/target/
+target/
+*.jar
+*.war
+
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# Environment files
+.env
+.env.example
+
+# Temporary & Log files
+*.log
+*.tmp
